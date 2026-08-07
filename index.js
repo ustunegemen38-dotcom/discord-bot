@@ -1,5 +1,5 @@
 require('dotenv').config();
-const { Client, GatewayIntentBits, PermissionFlagsBits } = require('discord.js');
+const { Client, GatewayIntentBits, PermissionFlagsBits, EmbedBuilder } = require('discord.js');
 
 const client = new Client({
   intents: [
@@ -38,14 +38,27 @@ client.on('interactionCreate', async (interaction) => {
     }
 
     try {
-      try {
-        await kullanici.send(`Sen **${interaction.guild.name}** sunucusundan yasaklandın.\nSebep: ${sebep}\nYasaklayan: ${interaction.user.tag}`);
-      } catch (dmErr) {
-        console.log('DM gönderilemedi (kullanıcı DM kapalı olabilir).');
-      }
+  const dmEmbed = new EmbedBuilder()
+    .setColor(0xFF0000)
+    .setTitle('🔨 Yasaklandın')
+    .setDescription(`**${interaction.guild.name}** sunucusundan yasaklandın.`)
+    .addFields(
+      { name: 'Sebep', value: sebep },
+      { name: 'Yasaklayan', value: interaction.user.tag }
+    )
+    .setTimestamp();
+
+  await kullanici.send({ embeds: [dmEmbed] });
+} catch (dmErr) {
+  console.log('DM gönderilemedi (kullanıcı DM kapalı olabilir).');
+}
 
       await member.ban({ reason: sebep });
-      await interaction.reply(`✅ **${kullanici.tag}** sunucudan yasaklandı.\nSebep: ${sebep}`);
+      const successEmbed = new EmbedBuilder()
+  .setColor(0x00FF00)
+  .setDescription(`✅ **${kullanici.tag}** sunucudan yasaklandı.\n**Sebep:** ${sebep}`);
+
+await interaction.reply({ embeds: [successEmbed] });
     } catch (err) {
       console.error(err);
       await interaction.reply({ content: 'Yasaklama sırasında bir hata oluştu.', ephemeral: true });
