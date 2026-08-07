@@ -1,3 +1,5 @@
+require('dotenv').config();
+
 const { REST, Routes, SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
 
 const commands = [
@@ -16,7 +18,7 @@ const commands = [
     .toJSON()
 ];
 
-const rest = new REST().setToken('MTUzNTI0ODcxMTgxMzE2OTIwMg.G1JyYQ.8d_8TgCnmKemHKGLZaP9Y0l_R5d-YlsQXnKg5w');
+const rest = new REST().setToken(process.env.DISCORD_TOKEN);
 
 (async () => {
   try {
