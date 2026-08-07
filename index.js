@@ -39,7 +39,7 @@ client.on('interactionCreate', async (interaction) => {
 
     try {
       try {
-        await kullanici.send(`Sen **${interaction.guild.name}** sunucusundan yasaklandın.\nSebep: ${sebep}`);
+        await kullanici.send(`Sen **${interaction.guild.name}** sunucusundan yasaklandın.\nSebep: ${sebep}\nYasaklayan: ${interaction.user.tag}`);
       } catch (dmErr) {
         console.log('DM gönderilemedi (kullanıcı DM kapalı olabilir).');
       }
