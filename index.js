@@ -1,3 +1,26 @@
+require('dotenv').config();
+const { Client, GatewayIntentBits, PermissionFlagsBits, EmbedBuilder } = require('discord.js');
+
+const client = new Client({
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent,
+    GatewayIntentBits.GuildMembers,
+  ]
+});
+
+client.once('ready', () => {
+  console.log(`Bot aktif: ${client.user.tag}`);
+});
+
+client.on('messageCreate', (message) => {
+  if (message.author.bot) return;
+  if (message.content === '!merhaba') {
+    message.reply('Merhaba! Ben çalışıyorum');
+  }
+});
+
 client.on('interactionCreate', async (interaction) => {
   if (!interaction.isChatInputCommand()) return;
 
@@ -18,8 +41,8 @@ client.on('interactionCreate', async (interaction) => {
       try {
         const dmEmbed = new EmbedBuilder()
           .setColor('#000000')
-          .setTitle('YASAKLANDIN')
-          .setDescription(`**${interaction.guild.name}** Sunucusundan yasaklandın.`)
+          .setTitle('Yasaklandın')
+          .setDescription(`**${interaction.guild.name}** sunucusundan yasaklandın.`)
           .addFields(
             { name: 'Sebep', value: sebep },
             { name: 'Yasaklayan', value: interaction.user.tag }
@@ -42,7 +65,9 @@ client.on('interactionCreate', async (interaction) => {
       console.error(err);
       await interaction.reply({ content: 'Yasaklama sırasında bir hata oluştu.', ephemeral: true });
     }
-  } if (interaction.commandName === 'unban') {
+  }
+
+  if (interaction.commandName === 'unban') {
     const kullaniciId = interaction.options.getString('kullanici_id');
     const sebep = interaction.options.getString('sebep') || 'Sebep belirtilmedi';
 
@@ -54,7 +79,7 @@ client.on('interactionCreate', async (interaction) => {
         const dmEmbed = new EmbedBuilder()
           .setColor('#000000')
           .setTitle('Yasağın Kaldırıldı')
-          .setDescription(`**${interaction.guild.name}** sunucusundaki yasağınız kaldırıldı.`)
+          .setDescription(`**${interaction.guild.name}** sunucusundaki yasağın kaldırıldı, tekrar katılabilirsin.`)
           .addFields(
             { name: 'Sebep', value: sebep },
             { name: 'Kaldıran', value: interaction.user.tag }
@@ -79,5 +104,3 @@ client.on('interactionCreate', async (interaction) => {
 });
 
 client.login(process.env.DISCORD_TOKEN);
-
-
