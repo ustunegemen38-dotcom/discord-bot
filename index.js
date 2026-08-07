@@ -24,7 +24,7 @@ client.on('messageCreate', (message) => {
 client.on('interactionCreate', async (interaction) => {
   if (!interaction.isChatInputCommand()) return;
 
-  if (interaction.commandName === 'ban') {
+  if (interaction.commandName === 'yasakla') {
     const kullanici = interaction.options.getUser('kullanici');
     const sebep = interaction.options.getString('sebep') || 'Sebep belirtilmedi';
     const member = interaction.guild.members.cache.get(kullanici.id);
@@ -67,7 +67,7 @@ client.on('interactionCreate', async (interaction) => {
     }
   }
 
-  if (interaction.commandName === 'unban') {
+  if (interaction.commandName === 'yasak-kaldir') {
     const kullaniciId = interaction.options.getString('kullanici_id');
     const sebep = interaction.options.getString('sebep') || 'Sebep belirtilmedi';
 
