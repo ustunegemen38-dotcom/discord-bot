@@ -27,7 +27,6 @@ client.on('interactionCreate', async (interaction) => {
   if (interaction.commandName === 'ban') {
     const kullanici = interaction.options.getUser('kullanici');
     const sebep = interaction.options.getString('sebep') || 'Sebep belirtilmedi';
-
     const member = interaction.guild.members.cache.get(kullanici.id);
 
     if (!member) {
@@ -46,8 +45,12 @@ client.on('interactionCreate', async (interaction) => {
       }
 
       await member.ban({ reason: sebep });
-      await interaction.reply(`✅ **${kullanici.tag}** sunucudan yasaklandın.\nSebep: ${sebep}`);
+      await interaction.reply(`✅ **${kullanici.tag}** sunucudan yasaklandı.\nSebep: ${sebep}`);
     } catch (err) {
       console.error(err);
       await interaction.reply({ content: 'Yasaklama sırasında bir hata oluştu.', ephemeral: true });
     }
+  }
+});
+
+client.login(process.env.DISCORD_TOKEN);
