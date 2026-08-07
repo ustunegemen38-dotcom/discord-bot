@@ -17,7 +17,7 @@ client.on('interactionCreate', async (interaction) => {
     try {
       try {
         const dmEmbed = new EmbedBuilder()
-          .setColor(0x00FF00)
+          .setColor('#000000')
           .setTitle('YASAKLANDIN')
           .setDescription(`**${interaction.guild.name}** Sunucusundan yasaklandın.`)
           .addFields(
@@ -34,7 +34,7 @@ client.on('interactionCreate', async (interaction) => {
       await member.ban({ reason: sebep });
 
       const successEmbed = new EmbedBuilder()
-        .setColor(#23272A)
+        .setColor('#000000')
         .setDescription(`**${kullanici.tag}** sunucudan yasaklandı.\n**Sebep:** ${sebep}`);
 
       await interaction.reply({ embeds: [successEmbed] });
@@ -52,7 +52,7 @@ client.on('interactionCreate', async (interaction) => {
       try {
         const kullanici = await client.users.fetch(kullaniciId);
         const dmEmbed = new EmbedBuilder()
-          .setColor(0x00FF00)
+          .setColor('#000000')
           .setTitle('Yasağın Kaldırıldı')
           .setDescription(`**${interaction.guild.name}** sunucusundaki yasağınız kaldırıldı.`)
           .addFields(
@@ -67,7 +67,7 @@ client.on('interactionCreate', async (interaction) => {
       }
 
       const unbanEmbed = new EmbedBuilder()
-        .setColor(0xFF0000)
+        .setColor('#000000')
         .setDescription(`Kullanıcı (ID: ${kullaniciId}) yasağı kaldırıldı.\n**Sebep:** ${sebep}`);
 
       await interaction.reply({ embeds: [unbanEmbed] });
