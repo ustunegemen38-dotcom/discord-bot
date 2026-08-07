@@ -17,7 +17,7 @@ client.on('interactionCreate', async (interaction) => {
     try {
       try {
         const dmEmbed = new EmbedBuilder()
-          .setColor(#23272A)
+          .setColor(0x00FF00)
           .setTitle('YASAKLANDIN')
           .setDescription(`**${interaction.guild.name}** Sunucusundan yasaklandın.`)
           .addFields(
@@ -42,15 +42,33 @@ client.on('interactionCreate', async (interaction) => {
       console.error(err);
       await interaction.reply({ content: 'Yasaklama sırasında bir hata oluştu.', ephemeral: true });
     }
-  }  if (interaction.commandName === 'unban') {
+  } if (interaction.commandName === 'unban') {
     const kullaniciId = interaction.options.getString('kullanici_id');
+    const sebep = interaction.options.getString('sebep') || 'Sebep belirtilmedi';
 
     try {
       await interaction.guild.members.unban(kullaniciId);
 
+      try {
+        const kullanici = await client.users.fetch(kullaniciId);
+        const dmEmbed = new EmbedBuilder()
+          .setColor(0x00FF00)
+          .setTitle('Yasağın Kaldırıldı')
+          .setDescription(`**${interaction.guild.name}** sunucusundaki yasağınız kaldırıldı.`)
+          .addFields(
+            { name: 'Sebep', value: sebep },
+            { name: 'Kaldıran', value: interaction.user.tag }
+          )
+          .setTimestamp();
+
+        await kullanici.send({ embeds: [dmEmbed] });
+      } catch (dmErr) {
+        console.log('DM gönderilemedi (kullanıcı DM kapalı olabilir).');
+      }
+
       const unbanEmbed = new EmbedBuilder()
-        .setColor(0x00FF00)
-        .setDescription(`✅ Kullanıcı (ID: ${kullaniciId}) yasağı kaldırıldı.`);
+        .setColor(0xFF0000)
+        .setDescription(`Kullanıcı (ID: ${kullaniciId}) yasağı kaldırıldı.\n**Sebep:** ${sebep}`);
 
       await interaction.reply({ embeds: [unbanEmbed] });
     } catch (err) {
