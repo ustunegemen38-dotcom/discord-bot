@@ -1,26 +1,3 @@
-require('dotenv').config();
-const { Client, GatewayIntentBits, PermissionFlagsBits, EmbedBuilder } = require('discord.js');
-
-const client = new Client({
-  intents: [
-    GatewayIntentBits.Guilds,
-    GatewayIntentBits.GuildMessages,
-    GatewayIntentBits.MessageContent,
-    GatewayIntentBits.GuildMembers,
-  ]
-});
-
-client.once('ready', () => {
-  console.log(`Bot aktif: ${client.user.tag}`);
-});
-
-client.on('messageCreate', (message) => {
-  if (message.author.bot) return;
-  if (message.content === '!merhaba') {
-    message.reply('Merhaba! Ben çalışıyorum 🎉');
-  }
-});
-
 client.on('interactionCreate', async (interaction) => {
   if (!interaction.isChatInputCommand()) return;
 
@@ -40,9 +17,9 @@ client.on('interactionCreate', async (interaction) => {
     try {
       try {
         const dmEmbed = new EmbedBuilder()
-          .setColor(0xFF0000)
-          .setTitle('🔨 Yasaklandın')
-          .setDescription(`**${interaction.guild.name}** sunucusundan yasaklandın.`)
+          .setColor(#23272A)
+          .setTitle('YASAKLANDIN')
+          .setDescription(`**${interaction.guild.name}** Sunucusundan yasaklandın.`)
           .addFields(
             { name: 'Sebep', value: sebep },
             { name: 'Yasaklayan', value: interaction.user.tag }
@@ -57,15 +34,32 @@ client.on('interactionCreate', async (interaction) => {
       await member.ban({ reason: sebep });
 
       const successEmbed = new EmbedBuilder()
-        .setColor(0x00FF00)
-        .setDescription(`✅ **${kullanici.tag}** sunucudan yasaklandı.\n**Sebep:** ${sebep}`);
+        .setColor(#23272A)
+        .setDescription(`**${kullanici.tag}** sunucudan yasaklandı.\n**Sebep:** ${sebep}`);
 
       await interaction.reply({ embeds: [successEmbed] });
     } catch (err) {
       console.error(err);
       await interaction.reply({ content: 'Yasaklama sırasında bir hata oluştu.', ephemeral: true });
     }
+  }  if (interaction.commandName === 'unban') {
+    const kullaniciId = interaction.options.getString('kullanici_id');
+
+    try {
+      await interaction.guild.members.unban(kullaniciId);
+
+      const unbanEmbed = new EmbedBuilder()
+        .setColor(0x00FF00)
+        .setDescription(`✅ Kullanıcı (ID: ${kullaniciId}) yasağı kaldırıldı.`);
+
+      await interaction.reply({ embeds: [unbanEmbed] });
+    } catch (err) {
+      console.error(err);
+      await interaction.reply({ content: 'Ban kaldırılamadı. ID doğru mu, kullanıcı gerçekten banlı mı kontrol et.', ephemeral: true });
+    }
   }
 });
 
 client.login(process.env.DISCORD_TOKEN);
+
+
