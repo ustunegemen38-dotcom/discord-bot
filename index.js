@@ -38,27 +38,29 @@ client.on('interactionCreate', async (interaction) => {
     }
 
     try {
-  const dmEmbed = new EmbedBuilder()
-    .setColor(0xFF0000)
-    .setTitle('🔨 Yasaklandın')
-    .setDescription(`**${interaction.guild.name}** sunucusundan yasaklandın.`)
-    .addFields(
-      { name: 'Sebep', value: sebep },
-      { name: 'Yasaklayan', value: interaction.user.tag }
-    )
-    .setTimestamp();
+      try {
+        const dmEmbed = new EmbedBuilder()
+          .setColor(0xFF0000)
+          .setTitle('🔨 Yasaklandın')
+          .setDescription(`**${interaction.guild.name}** sunucusundan yasaklandın.`)
+          .addFields(
+            { name: 'Sebep', value: sebep },
+            { name: 'Yasaklayan', value: interaction.user.tag }
+          )
+          .setTimestamp();
 
-  await kullanici.send({ embeds: [dmEmbed] });
-} catch (dmErr) {
-  console.log('DM gönderilemedi (kullanıcı DM kapalı olabilir).');
-}
+        await kullanici.send({ embeds: [dmEmbed] });
+      } catch (dmErr) {
+        console.log('DM gönderilemedi (kullanıcı DM kapalı olabilir).');
+      }
 
       await member.ban({ reason: sebep });
-      const successEmbed = new EmbedBuilder()
-  .setColor(0x00FF00)
-  .setDescription(`✅ **${kullanici.tag}** sunucudan yasaklandı.\n**Sebep:** ${sebep}`);
 
-await interaction.reply({ embeds: [successEmbed] });
+      const successEmbed = new EmbedBuilder()
+        .setColor(0x00FF00)
+        .setDescription(`✅ **${kullanici.tag}** sunucudan yasaklandı.\n**Sebep:** ${sebep}`);
+
+      await interaction.reply({ embeds: [successEmbed] });
     } catch (err) {
       console.error(err);
       await interaction.reply({ content: 'Yasaklama sırasında bir hata oluştu.', ephemeral: true });
