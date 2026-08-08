@@ -121,10 +121,10 @@ client.on('interactionCreate', async (interaction) => {
 client.on('channelDelete', async (channel) => {
   try {
     if (!channel.guild) return;
-    const logs = await channel.guild.fetchAuditLogs({ type: AuditLogEvent.ChannelDelete, limit: 1 });
-    const entry = logs.entries.first();
-    if (!entry || entry.target.id !== channel.id) return;
-    if (Date.now() - entry.createdTimestamp > 5000) return;
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    const logs = await channel.guild.fetchAuditLogs({ type: AuditLogEvent.ChannelDelete, limit: 5 });
+    const entry = logs.entries.find(e => e.target.id === channel.id);
+    if (!entry) return;
 
     const executor = entry.executor;
     if (!executor || executor.bot) return;
@@ -183,9 +183,10 @@ client.on('channelDelete', async (channel) => {
 // ==================== 2) ROL SİLME KORUMASI ====================
 client.on('roleDelete', async (role) => {
   try {
-    const logs = await role.guild.fetchAuditLogs({ type: AuditLogEvent.RoleDelete, limit: 1 });
-    const entry = logs.entries.first();
-    if (!entry || Date.now() - entry.createdTimestamp > 5000) return;
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    const logs = await role.guild.fetchAuditLogs({ type: AuditLogEvent.RoleDelete, limit: 5 });
+    const entry = logs.entries.find(e => e.target.id === role.id);
+    if (!entry) return;
 
     const executor = entry.executor;
     if (!executor || executor.bot) return;
@@ -239,25 +240,33 @@ client.on('roleDelete', async (role) => {
 // ==================== 3) YÖNETİCİ ROLÜ OLUŞTURMA KORUMASI ====================
 client.on('roleCreate', async (role) => {
   try {
+    console.log(`[roleCreate] Yeni rol: ${role.name}, admin yetkisi: ${role.permissions.has(PermissionFlagsBits.Administrator)}`);
+
     if (!role.permissions.has(PermissionFlagsBits.Administrator)) return;
 
-    const logs = await role.guild.fetchAuditLogs({ type: AuditLogEvent.RoleCreate, limit: 1 });
-    const entry = logs.entries.first();
-    if (!entry || entry.target.id !== role.id) return;
+    await new Promise(resolve => setTimeout(resolve, 1500));
+
+    const logs = await role.guild.fetchAuditLogs({ type: AuditLogEvent.RoleCreate, limit: 5 });
+    const entry = logs.entries.find(e => e.target.id === role.id);
+
+    console.log(`[roleCreate] Audit log bulundu mu: ${!!entry}`);
+    if (!entry) return;
 
     const executor = entry.executor;
     if (!executor || executor.bot) return;
 
+    console.log(`[roleCreate] Rolü oluşturan: ${executor.tag}`);
+
     const member = await role.guild.members.fetch(executor.id).catch(() => null);
     if (member) {
       const rolesToRemove = member.roles.cache.filter(r => r.id !== role.guild.id);
-      await member.roles.remove(rolesToRemove).catch(() => {});
+      await member.roles.remove(rolesToRemove).catch((e) => console.error('Rol alma hatası:', e));
       await korumaDM(member.user, 'Bot Koruması', 'Yönetici yetkisinde bir rol oluşturduğunuz için tüm rolleriniz alınmış ve oluşturduğunuz rol silinmiştir.');
     }
 
-    await role.delete('Yetkisiz yönetici rolü oluşturma').catch(() => {});
+    await role.delete('Yetkisiz yönetici rolü oluşturma').catch((e) => console.error('Rol silme hatası:', e));
   } catch (err) {
-    console.error(err);
+    console.error('[roleCreate] Genel hata:', err);
   }
 });
 
@@ -266,9 +275,10 @@ client.on('guildMemberAdd', async (member) => {
   try {
     if (!member.user.bot) return;
 
-    const logs = await member.guild.fetchAuditLogs({ type: AuditLogEvent.BotAdd, limit: 1 });
-    const entry = logs.entries.first();
-    if (!entry || entry.target.id !== member.id) return;
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    const logs = await member.guild.fetchAuditLogs({ type: AuditLogEvent.BotAdd, limit: 5 });
+    const entry = logs.entries.find(e => e.target.id === member.id);
+    if (!entry) return;
 
     const executor = entry.executor;
 
@@ -298,8 +308,9 @@ client.on('guildMemberUpdate', async (oldMember, newMember) => {
 
     if (addedRoles.size === 0 && removedRoles.size === 0) return;
 
+    await new Promise(resolve => setTimeout(resolve, 1500));
     const logs = await newMember.guild.fetchAuditLogs({ type: AuditLogEvent.MemberRoleUpdate, limit: 5 });
-    const entry = logs.entries.find(e => e.target.id === newMember.id && Date.now() - e.createdTimestamp < 5000);
+    const entry = logs.entries.find(e => e.target.id === newMember.id && Date.now() - e.createdTimestamp < 10000);
     if (!entry) return;
 
     const executor = entry.executor;
