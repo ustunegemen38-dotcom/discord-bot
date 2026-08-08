@@ -240,22 +240,16 @@ client.on('roleDelete', async (role) => {
 // ==================== 3) YÖNETİCİ ROLÜ OLUŞTURMA KORUMASI ====================
 client.on('roleCreate', async (role) => {
   try {
-    console.log(`[roleCreate] Yeni rol: ${role.name}, admin yetkisi: ${role.permissions.has(PermissionFlagsBits.Administrator)}`);
-
     if (!role.permissions.has(PermissionFlagsBits.Administrator)) return;
 
     await new Promise(resolve => setTimeout(resolve, 1500));
 
     const logs = await role.guild.fetchAuditLogs({ type: AuditLogEvent.RoleCreate, limit: 5 });
     const entry = logs.entries.find(e => e.target.id === role.id);
-
-    console.log(`[roleCreate] Audit log bulundu mu: ${!!entry}`);
     if (!entry) return;
 
     const executor = entry.executor;
     if (!executor || executor.bot) return;
-
-    console.log(`[roleCreate] Rolü oluşturan: ${executor.tag}`);
 
     const member = await role.guild.members.fetch(executor.id).catch(() => null);
     if (member) {
@@ -267,6 +261,36 @@ client.on('roleCreate', async (role) => {
     await role.delete('Yetkisiz yönetici rolü oluşturma').catch((e) => console.error('Rol silme hatası:', e));
   } catch (err) {
     console.error('[roleCreate] Genel hata:', err);
+  }
+});
+
+// ==================== 3b) SONRADAN ADMIN YETKİSİ VERİLMESİ KORUMASI ====================
+client.on('roleUpdate', async (oldRole, newRole) => {
+  try {
+    const oncedenAdminYoktu = !oldRole.permissions.has(PermissionFlagsBits.Administrator);
+    const simdiAdminVar = newRole.permissions.has(PermissionFlagsBits.Administrator);
+
+    if (!oncedenAdminYoktu || !simdiAdminVar) return;
+
+    await new Promise(resolve => setTimeout(resolve, 1500));
+
+    const logs = await newRole.guild.fetchAuditLogs({ type: AuditLogEvent.RoleUpdate, limit: 5 });
+    const entry = logs.entries.find(e => e.target.id === newRole.id);
+    if (!entry) return;
+
+    const executor = entry.executor;
+    if (!executor || executor.bot) return;
+
+    const member = await newRole.guild.members.fetch(executor.id).catch(() => null);
+    if (member) {
+      const rolesToRemove = member.roles.cache.filter(r => r.id !== newRole.guild.id);
+      await member.roles.remove(rolesToRemove).catch((e) => console.error('Rol alma hatası:', e));
+      await korumaDM(member.user, 'Bot Koruması', 'Bir role yönetici yetkisi verdiğiniz için tüm rolleriniz alınmış ve ilgili rol silinmiştir.');
+    }
+
+    await newRole.delete('Yetkisiz şekilde role yönetici izni verildi').catch((e) => console.error('Rol silme hatası:', e));
+  } catch (err) {
+    console.error('[roleUpdate] Genel hata:', err);
   }
 });
 
