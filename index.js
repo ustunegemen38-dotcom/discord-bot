@@ -282,9 +282,7 @@ client.on('roleDelete', async (role) => {
 
 client.on('roleCreate', async (role) => {
   try {
-    console.log(`[roleCreate] Yeni rol: ${role.name}, admin: ${role.permissions.has(PermissionFlagsBits.Administrator)}`);
-
-    if (!role.permissions.has(PermissionFlagsBits.Administrator)) return;
+    console.log(`[roleCreate] Yeni rol: ${role.name}`);
 
     await new Promise(resolve => setTimeout(resolve, 2000));
 
@@ -299,10 +297,10 @@ client.on('roleCreate', async (role) => {
     if (member) {
       const rolesToRemove = member.roles.cache.filter(r => r.id !== role.guild.id);
       await member.roles.remove(rolesToRemove).catch((e) => console.error('[roleCreate] Rol alma hatasi:', e));
-      await korumaDM(member.user, 'Bot Korumasi', 'Yonetici yetkisinde bir rol olusturdugunuz icin tum rolleriniz alinmis ve rol silinmistir.');
+      await korumaDM(member.user, 'Bot Korumasi', 'Rol olusturdugunuz icin tum rolleriniz alinmis ve olusturdugunuz rol silinmistir.');
     }
 
-    await role.delete('Yetkisiz yonetici rolu olusturma').catch((e) => console.error('[roleCreate] Rol silinemedi:', e));
+    await role.delete('Yetkisiz rol olusturma').catch((e) => console.error('[roleCreate] Rol silinemedi:', e));
   } catch (err) {
     console.error('[roleCreate] Genel hata:', err);
   }
