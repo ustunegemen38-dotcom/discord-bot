@@ -1,5 +1,5 @@
 require('dotenv').config();
-const { Client, GatewayIntentBits, PermissionFlagsBits, EmbedBuilder, AuditLogEvent } = require('discord.js');
+const { Client, GatewayIntentBits, PermissionFlagsBits, EmbedBuilder, AuditLogEvent, ChannelType } = require('discord.js');
 
 const client = new Client({
   intents: [
@@ -117,7 +117,7 @@ client.on('interactionCreate', async (interaction) => {
   }
 });
 
-// ==================== 1) KANAL SİLME KORUMASI ====================
+// ==================== 1) KANAL SİLME KORUMASI (kategori dahil) ====================
 client.on('channelDelete', async (channel) => {
   try {
     if (!channel.guild) return;
@@ -135,9 +135,10 @@ client.on('channelDelete', async (channel) => {
     const data = channelDeleteTracker.get(executor.id);
     data.count++;
     data.channels.push({
+      oldId: channel.id,
       name: channel.name,
       type: channel.type,
-      parent: channel.parentId,
+      parentOldId: channel.parentId,
       position: channel.rawPosition ?? channel.position,
       topic: channel.topic ?? null,
       nsfw: channel.nsfw ?? false,
@@ -159,11 +160,36 @@ client.on('channelDelete', async (channel) => {
         await korumaDM(member.user, 'Bot Koruması', 'Kısa sürede 2\'den fazla kanal sildiğiniz için tüm rolleriniz alınmıştır.');
       }
 
-      for (const ch of data.channels) {
+      const idMap = {};
+
+      // Önce kategorileri geri oluştur
+      const kategoriler = data.channels.filter(ch => ch.type === ChannelType.GuildCategory);
+      for (const ch of kategoriler) {
+        const created = await channel.guild.channels.create({
+          name: ch.name,
+          type: ch.type,
+          position: ch.position,
+          permissionOverwrites: ch.permissionOverwrites,
+        }).catch((e) => { console.error('Kategori geri oluşturulamadı:', e); return null; });
+        if (created) idMap[ch.oldId] = created.id;
+      }
+
+      // Sonra diğer kanalları geri oluştur
+      const digerKanallar = data.channels.filter(ch => ch.type !== ChannelType.GuildCategory);
+      for (const ch of digerKanallar) {
+        let parentId = null;
+        if (ch.parentOldId) {
+          if (idMap[ch.parentOldId]) {
+            parentId = idMap[ch.parentOldId];
+          } else if (channel.guild.channels.cache.has(ch.parentOldId)) {
+            parentId = ch.parentOldId;
+          }
+        }
+
         await channel.guild.channels.create({
           name: ch.name,
           type: ch.type,
-          parent: ch.parent,
+          parent: parentId,
           position: ch.position,
           topic: ch.topic,
           nsfw: ch.nsfw,
@@ -297,27 +323,29 @@ client.on('roleUpdate', async (oldRole, newRole) => {
 // ==================== 4) BOT EKLEME KORUMASI ====================
 client.on('guildMemberAdd', async (member) => {
   try {
+    console.log(`[guildMemberAdd] Yeni üye: ${member.user.tag}, bot mu: ${member.user.bot}`);
     if (!member.user.bot) return;
 
     await new Promise(resolve => setTimeout(resolve, 1500));
     const logs = await member.guild.fetchAuditLogs({ type: AuditLogEvent.BotAdd, limit: 5 });
     const entry = logs.entries.find(e => e.target.id === member.id);
+    console.log(`[guildMemberAdd] Audit log bulundu mu: ${!!entry}`);
     if (!entry) return;
 
     const executor = entry.executor;
 
-    await member.kick('Yetkisiz bot ekleme').catch(() => {});
+    await member.kick('Yetkisiz bot ekleme').catch((e) => console.error('Bot kicklenemedi:', e));
 
     if (executor) {
       const adder = await member.guild.members.fetch(executor.id).catch(() => null);
       if (adder) {
         const rolesToRemove = adder.roles.cache.filter(r => r.id !== member.guild.id);
-        await adder.roles.remove(rolesToRemove).catch(() => {});
+        await adder.roles.remove(rolesToRemove).catch((e) => console.error('Rol alma hatası:', e));
         await korumaDM(adder.user, 'Bot Koruması', 'Sunucuya discord botu eklediğiniz için tüm rolleriniz alınmıştır.');
       }
     }
   } catch (err) {
-    console.error(err);
+    console.error('[guildMemberAdd] Genel hata:', err);
   }
 });
 
@@ -332,9 +360,13 @@ client.on('guildMemberUpdate', async (oldMember, newMember) => {
 
     if (addedRoles.size === 0 && removedRoles.size === 0) return;
 
+    console.log(`[guildMemberUpdate] ${newMember.user.tag} icin rol degisikligi algilandi. Eklenen: ${addedRoles.size}, Cikarilan: ${removedRoles.size}`);
+
     await new Promise(resolve => setTimeout(resolve, 1500));
     const logs = await newMember.guild.fetchAuditLogs({ type: AuditLogEvent.MemberRoleUpdate, limit: 5 });
     const entry = logs.entries.find(e => e.target.id === newMember.id && Date.now() - e.createdTimestamp < 10000);
+
+    console.log(`[guildMemberUpdate] Audit log bulundu mu: ${!!entry}`);
     if (!entry) return;
 
     const executor = entry.executor;
@@ -353,6 +385,8 @@ client.on('guildMemberUpdate', async (oldMember, newMember) => {
       data.count++;
       data.actions.push({ type: 'remove', memberId: newMember.id, roleId: r.id });
     });
+
+    console.log(`[guildMemberUpdate] ${executor.tag} icin toplam sayac: ${data.count}`);
 
     if (data.timer) clearTimeout(data.timer);
     data.timer = setTimeout(() => roleChangeTracker.delete(executor.id), 60000);
@@ -378,7 +412,7 @@ client.on('guildMemberUpdate', async (oldMember, newMember) => {
       roleChangeTracker.delete(executor.id);
     }
   } catch (err) {
-    console.error(err);
+    console.error('[guildMemberUpdate] Genel hata:', err);
   }
 });
 
