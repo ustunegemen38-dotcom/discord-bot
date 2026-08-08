@@ -24,7 +24,7 @@ async function korumaDM(user, baslik, aciklama) {
       .setTimestamp();
     await user.send({ embeds: [embed] });
   } catch (err) {
-    console.log('Koruma DM gönderilemedi.');
+    console.log('Koruma DM gonderilemedi.');
   }
 }
 
@@ -35,11 +35,10 @@ client.once('ready', () => {
 client.on('messageCreate', (message) => {
   if (message.author.bot) return;
   if (message.content === '!merhaba') {
-    message.reply('Merhaba! Ben çalışıyorum');
+    message.reply('Merhaba! Ben calisiyorum');
   }
 });
 
-// ==================== BAN / UNBAN ====================
 client.on('interactionCreate', async (interaction) => {
   if (!interaction.isChatInputCommand()) return;
 
@@ -49,18 +48,18 @@ client.on('interactionCreate', async (interaction) => {
     const member = interaction.guild.members.cache.get(kullanici.id);
 
     if (!member) {
-      return interaction.reply({ content: 'Bu kullanıcı sunucuda bulunamadı.', ephemeral: true });
+      return interaction.reply({ content: 'Bu kullanici sunucuda bulunamadi.', ephemeral: true });
     }
     if (!member.bannable) {
-      return interaction.reply({ content: 'Bu kullanıcıyı yasaklayamıyorum (yetkim yetersiz olabilir).', ephemeral: true });
+      return interaction.reply({ content: 'Bu kullaniciyi yasaklayamiyorum.', ephemeral: true });
     }
 
     try {
       try {
         const dmEmbed = new EmbedBuilder()
           .setColor('#000000')
-          .setTitle('Yasaklandın')
-          .setDescription(`**${interaction.guild.name}** sunucusundan yasaklandın.`)
+          .setTitle('Yasaklandin')
+          .setDescription(`**${interaction.guild.name}** sunucusundan yasaklandin.`)
           .addFields(
             { name: 'Sebep', value: sebep },
             { name: 'Yasaklayan', value: interaction.user.tag }
@@ -68,18 +67,18 @@ client.on('interactionCreate', async (interaction) => {
           .setTimestamp();
         await kullanici.send({ embeds: [dmEmbed] });
       } catch (dmErr) {
-        console.log('DM gönderilemedi.');
+        console.log('DM gonderilemedi.');
       }
 
       await member.ban({ reason: sebep });
 
       const successEmbed = new EmbedBuilder()
         .setColor('#000000')
-        .setDescription(`**${kullanici.tag}** sunucudan yasaklandı.\n**Sebep:** ${sebep}`);
+        .setDescription(`**${kullanici.tag}** sunucudan yasaklandi.\n**Sebep:** ${sebep}`);
       await interaction.reply({ embeds: [successEmbed] });
     } catch (err) {
       console.error(err);
-      await interaction.reply({ content: 'Yasaklama sırasında bir hata oluştu.', ephemeral: true });
+      await interaction.reply({ content: 'Yasaklama sirasinda bir hata olustu.', ephemeral: true });
     }
   }
 
@@ -94,40 +93,46 @@ client.on('interactionCreate', async (interaction) => {
         const kullanici = await client.users.fetch(kullaniciId);
         const dmEmbed = new EmbedBuilder()
           .setColor('#000000')
-          .setTitle('Yasağın Kaldırıldı')
-          .setDescription(`**${interaction.guild.name}** sunucusundaki yasağın kaldırıldı, tekrar katılabilirsin.`)
+          .setTitle('Yasagin Kaldirildi')
+          .setDescription(`**${interaction.guild.name}** sunucusundaki yasagin kaldirildi.`)
           .addFields(
             { name: 'Sebep', value: sebep },
-            { name: 'Kaldıran', value: interaction.user.tag }
+            { name: 'Kaldiran', value: interaction.user.tag }
           )
           .setTimestamp();
         await kullanici.send({ embeds: [dmEmbed] });
       } catch (dmErr) {
-        console.log('DM gönderilemedi.');
+        console.log('DM gonderilemedi.');
       }
 
       const unbanEmbed = new EmbedBuilder()
         .setColor('#000000')
-        .setDescription(`Kullanıcı (ID: ${kullaniciId}) yasağı kaldırıldı.\n**Sebep:** ${sebep}`);
+        .setDescription(`Kullanici (ID: ${kullaniciId}) yasagi kaldirildi.\n**Sebep:** ${sebep}`);
       await interaction.reply({ embeds: [unbanEmbed] });
     } catch (err) {
       console.error(err);
-      await interaction.reply({ content: 'Ban kaldırılamadı. ID doğru mu, kullanıcı gerçekten banlı mı kontrol et.', ephemeral: true });
+      await interaction.reply({ content: 'Ban kaldirilamadi.', ephemeral: true });
     }
   }
 });
 
-// ==================== 1) KANAL SİLME KORUMASI (kategori dahil) ====================
 client.on('channelDelete', async (channel) => {
   try {
     if (!channel.guild) return;
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    const logs = await channel.guild.fetchAuditLogs({ type: AuditLogEvent.ChannelDelete, limit: 5 });
+
+    console.log(`[channelDelete] Silinen: ${channel.name}, tip: ${channel.type}`);
+
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    const logs = await channel.guild.fetchAuditLogs({ type: AuditLogEvent.ChannelDelete, limit: 10 });
     const entry = logs.entries.find(e => e.target.id === channel.id);
+
+    console.log(`[channelDelete] Audit log bulundu mu: ${!!entry}`);
     if (!entry) return;
 
     const executor = entry.executor;
     if (!executor || executor.bot) return;
+
+    console.log(`[channelDelete] Silen: ${executor.tag}`);
 
     if (!channelDeleteTracker.has(executor.id)) {
       channelDeleteTracker.set(executor.id, { count: 0, channels: [], timer: null });
@@ -149,20 +154,24 @@ client.on('channelDelete', async (channel) => {
         : [],
     });
 
+    console.log(`[channelDelete] ${executor.tag} icin sayac: ${data.count}`);
+
     if (data.timer) clearTimeout(data.timer);
-    data.timer = setTimeout(() => channelDeleteTracker.delete(executor.id), 15000);
+    data.timer = setTimeout(() => channelDeleteTracker.delete(executor.id), 20000);
 
     if (data.count > 2) {
+      console.log('[channelDelete] Esik asildi, ceza uygulaniyor.');
+
       const member = await channel.guild.members.fetch(executor.id).catch(() => null);
       if (member) {
         const rolesToRemove = member.roles.cache.filter(r => r.id !== channel.guild.id);
-        await member.roles.remove(rolesToRemove).catch(() => {});
-        await korumaDM(member.user, 'Bot Koruması', 'Kısa sürede 2\'den fazla kanal sildiğiniz için tüm rolleriniz alınmıştır.');
+        await member.roles.remove(rolesToRemove).catch((e) => console.error('[channelDelete] Rol alma hatasi:', e));
+        await korumaDM(member.user, 'Bot Korumasi', 'Kisa surede 2den fazla kanal sildiginiz icin tum rolleriniz alinmistir.');
+      } else {
+        console.log('[channelDelete] Uye bulunamadi, rol alinamadi.');
       }
 
       const idMap = {};
-
-      // Önce kategorileri geri oluştur
       const kategoriler = data.channels.filter(ch => ch.type === ChannelType.GuildCategory);
       for (const ch of kategoriler) {
         const created = await channel.guild.channels.create({
@@ -170,11 +179,10 @@ client.on('channelDelete', async (channel) => {
           type: ch.type,
           position: ch.position,
           permissionOverwrites: ch.permissionOverwrites,
-        }).catch((e) => { console.error('Kategori geri oluşturulamadı:', e); return null; });
+        }).catch((e) => { console.error('[channelDelete] Kategori olusturulamadi:', e); return null; });
         if (created) idMap[ch.oldId] = created.id;
       }
 
-      // Sonra diğer kanalları geri oluştur
       const digerKanallar = data.channels.filter(ch => ch.type !== ChannelType.GuildCategory);
       for (const ch of digerKanallar) {
         let parentId = null;
@@ -196,26 +204,31 @@ client.on('channelDelete', async (channel) => {
           bitrate: ch.bitrate,
           userLimit: ch.userLimit,
           permissionOverwrites: ch.permissionOverwrites,
-        }).catch((e) => console.error('Kanal geri oluşturulamadı:', e));
+        }).catch((e) => console.error('[channelDelete] Kanal olusturulamadi:', e));
       }
 
       channelDeleteTracker.delete(executor.id);
     }
   } catch (err) {
-    console.error(err);
+    console.error('[channelDelete] Genel hata:', err);
   }
 });
 
-// ==================== 2) ROL SİLME KORUMASI ====================
 client.on('roleDelete', async (role) => {
   try {
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    const logs = await role.guild.fetchAuditLogs({ type: AuditLogEvent.RoleDelete, limit: 5 });
+    console.log(`[roleDelete] Silinen rol: ${role.name}`);
+
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    const logs = await role.guild.fetchAuditLogs({ type: AuditLogEvent.RoleDelete, limit: 10 });
     const entry = logs.entries.find(e => e.target.id === role.id);
+
+    console.log(`[roleDelete] Audit log bulundu mu: ${!!entry}`);
     if (!entry) return;
 
     const executor = entry.executor;
     if (!executor || executor.bot) return;
+
+    console.log(`[roleDelete] Silen: ${executor.tag}`);
 
     if (!roleDeleteTracker.has(executor.id)) {
       roleDeleteTracker.set(executor.id, { count: 0, roles: [], timer: null });
@@ -231,15 +244,19 @@ client.on('roleDelete', async (role) => {
       position: role.rawPosition ?? role.position,
     });
 
+    console.log(`[roleDelete] ${executor.tag} icin sayac: ${data.count}`);
+
     if (data.timer) clearTimeout(data.timer);
-    data.timer = setTimeout(() => roleDeleteTracker.delete(executor.id), 15000);
+    data.timer = setTimeout(() => roleDeleteTracker.delete(executor.id), 20000);
 
     if (data.count > 3) {
+      console.log('[roleDelete] Esik asildi, ceza uygulaniyor.');
+
       const member = await role.guild.members.fetch(executor.id).catch(() => null);
       if (member) {
         const rolesToRemove = member.roles.cache.filter(r => r.id !== role.guild.id);
-        await member.roles.remove(rolesToRemove).catch(() => {});
-        await korumaDM(member.user, 'Bot Koruması', 'Kısa sürede 3\'ten fazla rol sildiğiniz için tüm rolleriniz alınmıştır.');
+        await member.roles.remove(rolesToRemove).catch((e) => console.error('[roleDelete] Rol alma hatasi:', e));
+        await korumaDM(member.user, 'Bot Korumasi', 'Kisa surede 3ten fazla rol sildiginiz icin tum rolleriniz alinmistir.');
       }
 
       for (const r of data.roles) {
@@ -249,28 +266,29 @@ client.on('roleDelete', async (role) => {
           hoist: r.hoist,
           permissions: r.permissions,
           mentionable: r.mentionable,
-        }).catch((e) => console.error('Rol geri oluşturulamadı:', e));
+        }).catch((e) => { console.error('[roleDelete] Rol olusturulamadi:', e); return null; });
 
         if (newRole) {
-          await newRole.setPosition(r.position).catch(() => {});
+          await newRole.setPosition(r.position).catch((e) => console.error('[roleDelete] Pozisyon ayarlanamadi:', e));
         }
       }
 
       roleDeleteTracker.delete(executor.id);
     }
   } catch (err) {
-    console.error(err);
+    console.error('[roleDelete] Genel hata:', err);
   }
 });
 
-// ==================== 3) YÖNETİCİ ROLÜ OLUŞTURMA KORUMASI ====================
 client.on('roleCreate', async (role) => {
   try {
+    console.log(`[roleCreate] Yeni rol: ${role.name}, admin: ${role.permissions.has(PermissionFlagsBits.Administrator)}`);
+
     if (!role.permissions.has(PermissionFlagsBits.Administrator)) return;
 
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    await new Promise(resolve => setTimeout(resolve, 2000));
 
-    const logs = await role.guild.fetchAuditLogs({ type: AuditLogEvent.RoleCreate, limit: 5 });
+    const logs = await role.guild.fetchAuditLogs({ type: AuditLogEvent.RoleCreate, limit: 10 });
     const entry = logs.entries.find(e => e.target.id === role.id);
     if (!entry) return;
 
@@ -280,17 +298,16 @@ client.on('roleCreate', async (role) => {
     const member = await role.guild.members.fetch(executor.id).catch(() => null);
     if (member) {
       const rolesToRemove = member.roles.cache.filter(r => r.id !== role.guild.id);
-      await member.roles.remove(rolesToRemove).catch((e) => console.error('Rol alma hatası:', e));
-      await korumaDM(member.user, 'Bot Koruması', 'Yönetici yetkisinde bir rol oluşturduğunuz için tüm rolleriniz alınmış ve oluşturduğunuz rol silinmiştir.');
+      await member.roles.remove(rolesToRemove).catch((e) => console.error('[roleCreate] Rol alma hatasi:', e));
+      await korumaDM(member.user, 'Bot Korumasi', 'Yonetici yetkisinde bir rol olusturdugunuz icin tum rolleriniz alinmis ve rol silinmistir.');
     }
 
-    await role.delete('Yetkisiz yönetici rolü oluşturma').catch((e) => console.error('Rol silme hatası:', e));
+    await role.delete('Yetkisiz yonetici rolu olusturma').catch((e) => console.error('[roleCreate] Rol silinemedi:', e));
   } catch (err) {
     console.error('[roleCreate] Genel hata:', err);
   }
 });
 
-// ==================== 3b) SONRADAN ADMIN YETKİSİ VERİLMESİ KORUMASI ====================
 client.on('roleUpdate', async (oldRole, newRole) => {
   try {
     const oncedenAdminYoktu = !oldRole.permissions.has(PermissionFlagsBits.Administrator);
@@ -298,9 +315,11 @@ client.on('roleUpdate', async (oldRole, newRole) => {
 
     if (!oncedenAdminYoktu || !simdiAdminVar) return;
 
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    console.log(`[roleUpdate] ${newRole.name} rolune admin yetkisi eklendi.`);
 
-    const logs = await newRole.guild.fetchAuditLogs({ type: AuditLogEvent.RoleUpdate, limit: 5 });
+    await new Promise(resolve => setTimeout(resolve, 2000));
+
+    const logs = await newRole.guild.fetchAuditLogs({ type: AuditLogEvent.RoleUpdate, limit: 10 });
     const entry = logs.entries.find(e => e.target.id === newRole.id);
     if (!entry) return;
 
@@ -310,38 +329,37 @@ client.on('roleUpdate', async (oldRole, newRole) => {
     const member = await newRole.guild.members.fetch(executor.id).catch(() => null);
     if (member) {
       const rolesToRemove = member.roles.cache.filter(r => r.id !== newRole.guild.id);
-      await member.roles.remove(rolesToRemove).catch((e) => console.error('Rol alma hatası:', e));
-      await korumaDM(member.user, 'Bot Koruması', 'Bir role yönetici yetkisi verdiğiniz için tüm rolleriniz alınmış ve ilgili rol silinmiştir.');
+      await member.roles.remove(rolesToRemove).catch((e) => console.error('[roleUpdate] Rol alma hatasi:', e));
+      await korumaDM(member.user, 'Bot Korumasi', 'Bir role yonetici yetkisi verdiginiz icin tum rolleriniz alinmis ve rol silinmistir.');
     }
 
-    await newRole.delete('Yetkisiz şekilde role yönetici izni verildi').catch((e) => console.error('Rol silme hatası:', e));
+    await newRole.delete('Yetkisiz sekilde role yonetici izni verildi').catch((e) => console.error('[roleUpdate] Rol silinemedi:', e));
   } catch (err) {
     console.error('[roleUpdate] Genel hata:', err);
   }
 });
 
-// ==================== 4) BOT EKLEME KORUMASI ====================
 client.on('guildMemberAdd', async (member) => {
   try {
-    console.log(`[guildMemberAdd] Yeni üye: ${member.user.tag}, bot mu: ${member.user.bot}`);
+    console.log(`[guildMemberAdd] Yeni uye: ${member.user.tag}, bot mu: ${member.user.bot}`);
     if (!member.user.bot) return;
 
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    const logs = await member.guild.fetchAuditLogs({ type: AuditLogEvent.BotAdd, limit: 5 });
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    const logs = await member.guild.fetchAuditLogs({ type: AuditLogEvent.BotAdd, limit: 10 });
     const entry = logs.entries.find(e => e.target.id === member.id);
     console.log(`[guildMemberAdd] Audit log bulundu mu: ${!!entry}`);
     if (!entry) return;
 
     const executor = entry.executor;
 
-    await member.kick('Yetkisiz bot ekleme').catch((e) => console.error('Bot kicklenemedi:', e));
+    await member.kick('Yetkisiz bot ekleme').catch((e) => console.error('[guildMemberAdd] Bot kicklenemedi:', e));
 
     if (executor) {
       const adder = await member.guild.members.fetch(executor.id).catch(() => null);
       if (adder) {
         const rolesToRemove = adder.roles.cache.filter(r => r.id !== member.guild.id);
-        await adder.roles.remove(rolesToRemove).catch((e) => console.error('Rol alma hatası:', e));
-        await korumaDM(adder.user, 'Bot Koruması', 'Sunucuya discord botu eklediğiniz için tüm rolleriniz alınmıştır.');
+        await adder.roles.remove(rolesToRemove).catch((e) => console.error('[guildMemberAdd] Rol alma hatasi:', e));
+        await korumaDM(adder.user, 'Bot Korumasi', 'Sunucuya discord botu ekledginiz icin tum rolleriniz alinmistir.');
       }
     }
   } catch (err) {
@@ -349,7 +367,6 @@ client.on('guildMemberAdd', async (member) => {
   }
 });
 
-// ==================== 5) ROL VERME/ALMA LİMİTİ (10) ====================
 client.on('guildMemberUpdate', async (oldMember, newMember) => {
   try {
     const oldRoles = oldMember.roles.cache;
@@ -360,11 +377,11 @@ client.on('guildMemberUpdate', async (oldMember, newMember) => {
 
     if (addedRoles.size === 0 && removedRoles.size === 0) return;
 
-    console.log(`[guildMemberUpdate] ${newMember.user.tag} icin rol degisikligi algilandi. Eklenen: ${addedRoles.size}, Cikarilan: ${removedRoles.size}`);
+    console.log(`[guildMemberUpdate] ${newMember.user.tag} icin rol degisikligi. Eklenen: ${addedRoles.size}, Cikarilan: ${removedRoles.size}`);
 
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    const logs = await newMember.guild.fetchAuditLogs({ type: AuditLogEvent.MemberRoleUpdate, limit: 5 });
-    const entry = logs.entries.find(e => e.target.id === newMember.id && Date.now() - e.createdTimestamp < 10000);
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    const logs = await newMember.guild.fetchAuditLogs({ type: AuditLogEvent.MemberRoleUpdate, limit: 10 });
+    const entry = logs.entries.find(e => e.target.id === newMember.id && Date.now() - e.createdTimestamp < 15000);
 
     console.log(`[guildMemberUpdate] Audit log bulundu mu: ${!!entry}`);
     if (!entry) return;
@@ -392,6 +409,8 @@ client.on('guildMemberUpdate', async (oldMember, newMember) => {
     data.timer = setTimeout(() => roleChangeTracker.delete(executor.id), 60000);
 
     if (data.count > 10) {
+      console.log('[guildMemberUpdate] Esik asildi, ceza uygulaniyor.');
+
       for (const action of data.actions) {
         const m = await newMember.guild.members.fetch(action.memberId).catch(() => null);
         if (!m) continue;
@@ -405,8 +424,8 @@ client.on('guildMemberUpdate', async (oldMember, newMember) => {
       const actor = await newMember.guild.members.fetch(executor.id).catch(() => null);
       if (actor) {
         const rolesToRemove = actor.roles.cache.filter(r => r.id !== newMember.guild.id);
-        await actor.roles.remove(rolesToRemove).catch(() => {});
-        await korumaDM(actor.user, 'Bot Koruması', '10\'dan fazla rol işlemi yaptığınız için tüm rolleriniz alınmıştır.');
+        await actor.roles.remove(rolesToRemove).catch((e) => console.error('[guildMemberUpdate] Rol alma hatasi:', e));
+        await korumaDM(actor.user, 'Bot Korumasi', '10dan fazla rol islemi yaptiginiz icin tum rolleriniz alinmistir.');
       }
 
       roleChangeTracker.delete(executor.id);
